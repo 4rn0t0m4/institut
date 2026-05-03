@@ -3,6 +3,18 @@
 @section('content')
     <x-admin.page-breadcrumb title="Export des ventes" :breadcrumbs="['Export des ventes' => null]" />
 
+    {{-- Onglets --}}
+    <div class="flex gap-2 mb-6">
+        <a href="{{ route('admin.exports.index', ['month' => $month]) }}"
+           class="px-4 py-2 text-sm font-medium rounded-lg bg-brand-500 text-white">
+            Par produit
+        </a>
+        <a href="{{ route('admin.exports.daily', ['month' => $month]) }}"
+           class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800 transition">
+            CA journalier
+        </a>
+    </div>
+
     {{-- Filtre par mois --}}
     <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 mb-6">
         <form method="GET" action="{{ route('admin.exports.index') }}" class="flex flex-wrap items-end gap-4">
