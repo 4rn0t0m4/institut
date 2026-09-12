@@ -7,7 +7,6 @@ use App\Mail\NewOrderAdmin;
 use App\Mail\OrderConfirmation;
 use App\Models\Order;
 use App\Models\Product;
-
 use App\Services\CartService;
 use App\Services\DiscountEngine;
 use App\Services\OrderService;
@@ -304,11 +303,17 @@ class CheckoutController extends Controller
     {
         Stripe::setApiKey(config('cashier.secret'));
 
-        return PaymentIntent::create([
+        $params = [
             'amount' => (int) round($total * 100),
             'currency' => 'eur',
             'automatic_payment_methods' => ['enabled' => true],
             'receipt_email' => $email,
-        ]);
+        ];
+
+        if ($configuration = config('cashier.payment_method_configuration')) {
+            $params['payment_method_configuration'] = $configuration;
+        }
+
+        return PaymentIntent::create($params);
     }
 }
