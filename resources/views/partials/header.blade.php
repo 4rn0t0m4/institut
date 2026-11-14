@@ -53,7 +53,11 @@
         $featuredProduct    = $headerData['featuredProduct'];
 
         $coffretCategory = $boutiqueCategories->firstWhere('slug', 'coffrets-cadeaux');
-        $boutiqueGrid    = $boutiqueCategories->reject(fn($c) => $c->slug === 'coffrets-cadeaux');
+        $noelCategory    = $boutiqueCategories->firstWhere('slug', 'coffrets-noel');
+
+        // Catégories présentées en encart plutôt qu'en colonne dans le méga-menu
+        $encartSlugs  = ['coffrets-cadeaux', 'coffrets-noel'];
+        $boutiqueGrid = $boutiqueCategories->reject(fn($c) => in_array($c->slug, $encartSlugs, true));
 
         $soinsWithChildren = $soinsItems->filter(fn($i) => $i->children->isNotEmpty());
         $soinsSolo = $soinsItems->filter(fn($i) => $i->children->isEmpty());
@@ -339,6 +343,28 @@
 
             </div>
 
+            {{-- Encart Noël — s'affiche tant que la catégorie « Coffrets Noël » a des produits actifs --}}
+            @if($noelCategory)
+                <a href="{{ $noelCategory->url() }}"
+                   style="margin-top: 1.5rem; background: linear-gradient(135deg, #8f1d1d 0%, #b02a2a 60%, #276e44 100%); border-radius: 12px; padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem; text-decoration: none; transition: opacity 0.15s;"
+                   class="hover:opacity-90">
+                    <svg style="width: 2rem; height: 2rem; color: #fcd34d; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2.5 15.5 8 H8.5 Z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 7 17.5 13.5 H6.5 Z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 12 19.5 19 H4.5 Z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.5 19v2.5h3V19"/>
+                    </svg>
+                    <div style="flex: 1; min-width: 0;">
+                        <p class="text-sm font-semibold" style="color: #ffffff;">Nos coffrets de Noël sont arrivés</p>
+                        <p class="text-xs mt-0.5" style="color: #fde4e4;">Des idées cadeaux préparées avec soin pour les fêtes</p>
+                    </div>
+                    <span class="text-xs font-semibold px-5 py-2.5 rounded-lg"
+                          style="background-color: #ffffff; color: #8f1d1d; white-space: nowrap;">
+                        Découvrir →
+                    </span>
+                </a>
+            @endif
+
             {{-- Encarts Coffrets + Diagnostic côte à côte --}}
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
                 {{-- Encart Coffrets Cadeaux --}}
@@ -383,6 +409,24 @@
          x-transition:leave-end="opacity-0 -translate-y-2"
          class="md:hidden border-t px-4 py-4 space-y-1 bg-white max-h-[80vh] overflow-y-auto"
          style="border-color: #b0f1b9;">
+
+        {{-- Encart Noël (mobile) --}}
+        @if($noelCategory)
+            <a href="{{ $noelCategory->url() }}"
+               class="flex items-center gap-3 mb-2 rounded-xl px-4 py-3"
+               style="background: linear-gradient(135deg, #8f1d1d 0%, #b02a2a 60%, #276e44 100%); text-decoration: none;">
+                <svg style="width: 1.5rem; height: 1.5rem; color: #fcd34d; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2.5 15.5 8 H8.5 Z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 7 17.5 13.5 H6.5 Z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 12 19.5 19 H4.5 Z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.5 19v2.5h3V19"/>
+                </svg>
+                <span>
+                    <span class="block text-sm font-semibold" style="color: #ffffff;">Coffrets de Noël</span>
+                    <span class="block text-xs" style="color: #fde4e4;">Nos idées cadeaux pour les fêtes →</span>
+                </span>
+            </a>
+        @endif
 
         {{-- Nos Soins (accordéon) --}}
         <div x-data="{ subOpen: false }">
@@ -430,7 +474,7 @@
                    style="color: #276e44;">
                     Tous les produits
                 </a>
-                @foreach($boutiqueCategories as $cat)
+                @foreach($boutiqueCategories->reject(fn($c) => $c->slug === 'coffrets-noel') as $cat)
                     <a href="{{ $cat->url() }}"
                        class="block py-2 text-sm font-medium"
                        style="color: #276e44;">
