@@ -218,9 +218,10 @@ class CheckoutController extends Controller
         // Vérifier côté Stripe que le paiement a bien abouti
         $paymentConfirmed = in_array($order->status, ['processing', 'completed']);
 
-        // Si la commande est encore pending, vérifier auprès de Stripe et valider
+        // Si la commande est encore en attente de paiement (pending, ou failed après
+        // une première tentative refusée), vérifier auprès de Stripe et valider
         // (sert de filet de sécurité si le webhook n'a pas encore été traité)
-        if (! $paymentConfirmed && $order->status === 'pending') {
+        if (! $paymentConfirmed && in_array($order->status, Order::AWAITING_PAYMENT_STATUSES)) {
             Stripe::setApiKey(config('cashier.secret'));
             $intent = PaymentIntent::retrieve($order->stripe_payment_intent_id);
 
@@ -248,7 +249,7 @@ class CheckoutController extends Controller
     {
         DB::transaction(function () use ($order) {
             $locked = Order::where('id', $order->id)
-                ->where('status', 'pending')
+                ->whereIn('status', Order::AWAITING_PAYMENT_STATUSES)
                 ->lockForUpdate()
                 ->first();
 

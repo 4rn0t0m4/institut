@@ -9,6 +9,13 @@ class Order extends Model
 {
     use HasFactory;
 
+    /**
+     * Statuts depuis lesquels une commande peut encore être payée.
+     * 'failed' en fait partie : un même PaymentIntent Stripe peut échouer
+     * (carte refusée) puis réussir avec une autre carte ou après un 3DS.
+     */
+    public const AWAITING_PAYMENT_STATUSES = ['pending', 'failed'];
+
     protected $fillable = [
         'user_id', 'number', 'status', 'subtotal', 'discount_total', 'shipping_total',
         'tax_total', 'total', 'currency', 'payment_method', 'stripe_payment_intent_id',

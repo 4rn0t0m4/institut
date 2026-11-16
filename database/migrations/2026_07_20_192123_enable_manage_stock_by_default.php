@@ -11,6 +11,11 @@ return new class extends Migration
     {
         DB::table('products')->where('manage_stock', false)->update(['manage_stock' => true]);
 
+        // ->change() sur SQLite (tests) exigerait doctrine/dbal
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         Schema::table('products', function (Blueprint $table) {
             $table->boolean('manage_stock')->default(true)->change();
         });
@@ -18,6 +23,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         Schema::table('products', function (Blueprint $table) {
             $table->boolean('manage_stock')->default(false)->change();
         });

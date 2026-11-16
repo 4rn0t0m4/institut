@@ -7,7 +7,6 @@ use App\Mail\OrderConfirmation;
 use App\Mail\PaymentFailed;
 use App\Models\Order;
 use App\Models\Product;
-
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -57,8 +56,9 @@ class StripeWebhookController extends Controller
                 return null;
             }
 
-            // Idempotence : déjà traitée (par le webhook ou la page success)
-            if ($order->status !== 'pending') {
+            // Idempotence : déjà traitée (par le webhook ou la page success).
+            // Une commande 'failed' reste payable (nouvelle tentative sur le même PaymentIntent).
+            if (! in_array($order->status, Order::AWAITING_PAYMENT_STATUSES)) {
                 return null;
             }
 
@@ -125,13 +125,26 @@ class StripeWebhookController extends Controller
 
     private function handlePaymentFailed(object $paymentIntent): void
     {
-        $order = Order::where('stripe_payment_intent_id', $paymentIntent->id)->first();
+        $order = DB::transaction(function () use ($paymentIntent) {
+            $order = Order::where('stripe_payment_intent_id', $paymentIntent->id)
+                ->lockForUpdate()
+                ->first();
+
+            // Ne jamais rétrograder une commande déjà payée : Stripe ne garantit pas
+            // l'ordre des webhooks, un échec peut arriver après le succès.
+            if (! $order || ! in_array($order->status, Order::AWAITING_PAYMENT_STATUSES)) {
+                return null;
+            }
+
+            $order->update(['status' => 'failed']);
+
+            return $order;
+        });
 
         if (! $order) {
             return;
         }
 
-        $order->update(['status' => 'failed']);
         Log::warning("Commande #{$order->number} paiement échoué.");
 
         Mail::to($order->billing_email)->send(new PaymentFailed($order));
