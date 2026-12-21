@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Mail\NewOrderAdmin;
+use App\Mail\OrderConfirmation;
+use App\Mail\OrderShipped;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,5 +105,53 @@ class OrderTest extends TestCase
 
         $response->assertRedirect(route('admin.orders.show', $order));
         $this->assertDatabaseHas('orders', ['id' => $order->id]);
+    }
+
+    public function test_admin_can_resend_shipped_email_to_customer_only(): void
+    {
+        Mail::fake();
+        $order = Order::factory()->create([
+            'status' => 'completed',
+            'tracking_number' => '6A12345678901',
+            'shipped_at' => now(),
+            'billing_email' => 'client@example.com',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.orders.resend-shipped-email', $order))
+            ->assertRedirect(route('admin.orders.show', $order))
+            ->assertSessionHas('success');
+
+        Mail::assertSent(OrderShipped::class, 1);
+        Mail::assertSent(OrderShipped::class, fn ($mail) => $mail->hasTo('client@example.com'));
+        Mail::assertNotSent(OrderConfirmation::class);
+        Mail::assertNotSent(NewOrderAdmin::class);
+    }
+
+    public function test_shipped_email_is_not_resent_for_unshipped_order(): void
+    {
+        Mail::fake();
+        $order = Order::factory()->create([
+            'status' => 'processing',
+            'tracking_number' => null,
+            'shipped_at' => null,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.orders.resend-shipped-email', $order))
+            ->assertSessionHas('error');
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_resend_shipped_email_button_only_shows_for_shipped_orders(): void
+    {
+        $shipped = Order::factory()->create(['status' => 'completed', 'tracking_number' => '6A12345678901', 'shipped_at' => now()]);
+        $pending = Order::factory()->create(['status' => 'processing', 'tracking_number' => null, 'shipped_at' => null]);
+
+        $this->actingAs($this->admin)->get(route('admin.orders.show', $shipped))
+            ->assertSee(route('admin.orders.resend-shipped-email', $shipped));
+        $this->actingAs($this->admin)->get(route('admin.orders.show', $pending))
+            ->assertDontSee(route('admin.orders.resend-shipped-email', $pending));
     }
 }

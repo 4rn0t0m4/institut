@@ -30,6 +30,7 @@ Route::resource('orders', OrderController::class)->only(['index', 'show', 'edit'
 Route::get('orders/{order}/addresses/edit', [OrderController::class, 'editAddresses'])->name('admin.orders.edit-addresses');
 Route::put('orders/{order}/addresses', [OrderController::class, 'updateAddresses'])->name('admin.orders.update-addresses');
 Route::post('orders/{order}/resend-emails', [OrderController::class, 'resendEmails'])->name('admin.orders.resend-emails');
+Route::post('orders/{order}/resend-shipped-email', [OrderController::class, 'resendShippedEmail'])->name('admin.orders.resend-shipped-email');
 Route::post('orders/{order}/create-shipment', [OrderController::class, 'createShipment'])->name('admin.orders.create-shipment');
 Route::get('orders/{order}/label', [OrderController::class, 'label'])->name('admin.orders.label');
 Route::delete('orders/{order}/reset-shipment', [OrderController::class, 'resetShipment'])->name('admin.orders.reset-shipment');

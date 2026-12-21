@@ -11,12 +11,12 @@ use App\Models\CreditNote;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\BoxtalShippingService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Stripe\Stripe;
 use Stripe\Refund;
+use Stripe\Stripe;
 
 class OrderController extends Controller
 {
@@ -101,6 +101,26 @@ class OrderController extends Controller
             return redirect()->route('admin.orders.show', $order)->with('success', 'Emails de confirmation renvoyés avec succès.');
         } catch (\Exception $e) {
             Log::error("Échec renvoi emails pour commande #{$order->number}", ['error' => $e->getMessage()]);
+
+            return redirect()->route('admin.orders.show', $order)->with('error', "Erreur lors de l'envoi : {$e->getMessage()}");
+        }
+    }
+
+    public function resendShippedEmail(Order $order)
+    {
+        if (! $order->tracking_number && ! $order->shipped_at) {
+            return redirect()->route('admin.orders.show', $order)->with('error', "Cette commande n'a pas encore été expédiée.");
+        }
+
+        $order->load('items');
+
+        try {
+            Mail::to($order->billing_email)->send(new OrderShipped($order));
+            Log::info("Email d'expédition renvoyé manuellement pour commande #{$order->number}");
+
+            return redirect()->route('admin.orders.show', $order)->with('success', "Email d'expédition renvoyé au client.");
+        } catch (\Exception $e) {
+            Log::error("Échec renvoi email d'expédition pour commande #{$order->number}", ['error' => $e->getMessage()]);
 
             return redirect()->route('admin.orders.show', $order)->with('error', "Erreur lors de l'envoi : {$e->getMessage()}");
         }
